@@ -1,0 +1,8 @@
+/zig-*
+/.zig-*
+/build
+/key.txt
+/encrypt.sh
+/everything.sh
+/zip.sh
+/*.key

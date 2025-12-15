@@ -1,0 +1,17 @@
+.{
+    .name = .quantum_safe_e2ee_chat_lib,
+    .version = "0.0.0",
+    .fingerprint = 0x80c0162c132a530e, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.15.2",
+    .dependencies = .{
+        .zig_dilithium = .{
+            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-dilithium.git#8482d47957d7e3f77aa877b6152a3ea0390f0c86",
+            .hash = "zig_dilithium-0.0.0-G4pMm84TAABZgI2P3uckdRlt633lETr8lBsuFk1gjnUF",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}
