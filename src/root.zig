@@ -7,6 +7,17 @@ const constants = @import("constants.zig");
 const extern_fns = @import("extern_fns.zig");
 const crypto = @import("crypto.zig");
 const message_mod = @import("message.zig");
+const allocator = @import("allocator.zig").allocator;
+
+pub export fn alloc(len: usize) [*]u8 {
+    //TODO perhaps handle that better, but it should probably crash if it happens anyway
+    const slice = allocator.alloc(u8, len) catch undefined;
+    return slice.ptr;
+}
+
+pub export fn free(ptr: [*]u8, len: usize) void {
+    allocator.free(ptr[0..len]);
+}
 
 ///Returns 0 on success
 pub export fn generate_keyfile_content(password_ptr: [*]const u8, password_len: usize, keyfile_content_out: *[keyfile_mod.KEYFILE_LEN]u8) u8 {
@@ -60,7 +71,10 @@ pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
 
     extern_fns.append_sending_msg(&id, txt_ptr, txt_len);
 
-    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id) catch return 1;
+    {
+        const res = resend_msg(&id, txt_ptr, txt_len);
+        if (res != 0) return res;
+    }
 
     extern_fns.mark_sending_msg_as_waiting_for_confirmation(&id);
 
@@ -73,6 +87,15 @@ pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
 pub export fn send_fake_message_err() u8 {
     var plaintext = message_mod.MessagePlaintext.init_empty();
     plaintext.full_sign_encrypt_send() catch return 1;
+
+    return 0;
+}
+
+/// Resend the message
+///
+/// If already received, the other peer will simply send a new receipt confirmation, without displaying it again
+pub export fn resend_msg(id: *const [32]u8, txt_ptr: [*]const u8, txt_len: usize) u8 {
+    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id) catch return 1;
 
     return 0;
 }
