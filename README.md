@@ -1,5 +1,5 @@
 # Quantum-Safe E2EE chat
-This chat uses Kyber1024 for encryption, and Dilithium-5 for signatures.
+This chat library uses Kyber1024 for encryption, and Dilithium-5 for signatures.
 
 ## TODO
 - [x] Basic send/receive
@@ -14,26 +14,17 @@ This chat uses Kyber1024 for encryption, and Dilithium-5 for signatures.
     - [x] Signature is encrypted
     - [x] Message type is encrypted
 - [x] Resend message feature (for e.g. if the other user is offline), and do not append already received messages, but only send a receipt confirmation
-- [x] Improve message receiving speed by handing each message in a new independant thread
 - [ ] Send files (especially big ones) in the same fixed-size independent blocks system ?
 - [x] Send fake random-filled messages in random periods to even protect the message count and frequence metadata
 - [x] Everytime receving a valid message from the other peer (even a fake/empty one) update the "last online" timestamp => "last online" text
 - [ ] Make it possible to choose another target id or server without relaunching the app ?
 - [ ] Make it possible to handle several discussions in the same app ?
-- [ ] WebSocket support
-    - [ ] Make it possible to connect to a WS server
-    - [ ] Make it possible for the server to accept WS connections
 
 ## Usage
-### Client
-To build :
+### Library
+To build the library :
 ```sh
 zig build
-```
-
-To run :
-```sh
-zig build run
 ```
 
 ### server.zig
