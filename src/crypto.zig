@@ -12,8 +12,6 @@ comptime {
 var GPA = std.heap.GeneralPurposeAllocator(.{}){};
 const allocator = GPA.allocator();
 
-pub const keypair: ?Keypair = null;
-
 pub const Pubkey = struct {
     kyber_pk: Kyber.PublicKey,
     dilithium_pk: [Dilithium.PUBKEY_LEN]u8,

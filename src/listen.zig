@@ -8,13 +8,16 @@ const SendingQueue = @import("sending_queue.zig");
 const allocator = @import("allocator.zig").allocator;
 const constants = @import("constants.zig");
 const crypto = @import("crypto.zig");
+const extern_fns = @import("extern_fns.zig");
 
 /// do not append the message but only send a receipt confirmation
 var receivedMsgIds = std.AutoHashMap([32]u8, void).init(allocator);
 var receivedMsgIdsMutex = std.Thread.Mutex{};
 
-pub export fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) !void {
+pub fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) !void {
     const got_ciphertext_high_level: *const message_mod.Message = @ptrCast(got_ciphertext);
+
+    const state_data = &(state.app_state orelse return error.InvalidState);
 
     var got_plaintext: message_mod.MessagePlaintext = undefined;
 
@@ -48,16 +51,7 @@ pub export fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u
 
             //do not append the message if already received
             if (!known_id and !is_from_me) {
-                const msg_alloc = try allocator.dupe(u8, txt_data.text_slice);
-
-                {
-                    const messages = state_data.messages.lock();
-                    defer state_data.messages.unlock();
-
-                    try messages.append(allocator, .{ .is_from_me = is_from_me, .content = msg_alloc });
-                }
-
-                dvui.refresh(&Main.window, @src(), null);
+                extern_fns.append_msg(is_from_me, txt_data.text_slice.ptr, txt_data.text_slice.len);
             }
 
             {
@@ -67,37 +61,10 @@ pub export fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u
             }
         },
         .ReceivedConfirmation => |id| {
-            const confirmed_message = blk: {
-                const confirmed_msg = blk2: {
-                    const lock = SendingQueue.waitingForConfirmationMessages.lock();
-                    defer SendingQueue.waitingForConfirmationMessages.unlock();
-
-                    break :blk2 lock.fetchRemove(id) orelse {
-                        std.log.info("Ignoring unknown message {s}", .{std.fmt.bytesToHex(&id, .lower)});
-                        return;
-                    };
-                };
-
-                dvui.refresh(&Main.window, @src(), null);
-
-                break :blk confirmed_msg;
-            };
-
-            {
-                const messages = state_data.messages.lock();
-                defer state_data.messages.unlock();
-                try messages.append(allocator, .{ .content = confirmed_message.value, .is_from_me = true });
-            }
-
-            dvui.refresh(&Main.window, @src(), null);
+            extern_fns.mark_waiting_for_confirmation_msg_as_received(&id);
         },
         .Empty => {},
     }
 
-    {
-        const last_timestamp_seconds_ptr = state_data.last_time_online_seconds.lock();
-        defer state_data.last_time_online_seconds.unlock();
-
-        last_timestamp_seconds_ptr.* = std.time.timestamp();
-    }
+    extern_fns.update_last_time_online();
 }

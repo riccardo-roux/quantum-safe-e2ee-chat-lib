@@ -27,7 +27,9 @@ pub const Message = extern struct {
     const Self = @This();
 
     comptime {
-        std.debug.assert(@sizeOf(Self) == constants.FULL_BLOCK_SIZE);
+        if (@sizeOf(Self) != constants.FULL_BLOCK_SIZE) {
+            @compileLog(@sizeOf(Self), constants.FULL_BLOCK_SIZE);
+        }
     }
 
     pub fn decrypt(self: *const Self, kyber_keypair: *const Kyber.KeyPair, out: *MessagePlaintext) !void {
@@ -128,18 +130,17 @@ pub const MessagePlaintext = extern struct {
     }
 
     pub fn full_sign_encrypt_send(self: *Self) !void {
-        var app_state = &state.app_state.DiscussionScreen;
+        const app_state = &(state.app_state orelse return error.InvalidState);
         const keypair = &app_state.keypair;
-        const target = &app_state.target;
 
-        var full_out_buffer: [constants.DILITHIUM_PUBKEY_LEN + @sizeOf(Message)]u8 = undefined;
-        @memcpy(full_out_buffer[0..constants.DILITHIUM_PUBKEY_LEN], &target.dilithium_pk);
+        var full_out_buffer: [32 + @sizeOf(Message)]u8 = undefined;
+        @memcpy(full_out_buffer[0..32], &app_state.hashed_target);
 
         const out_buffer: *Message = @ptrCast(full_out_buffer[constants.DILITHIUM_PUBKEY_LEN..]);
 
         try self.update_time_and_sign(&keypair.dilithium_pk, &keypair.dilithium_sk);
 
-        try self.encrypt(&target.kyber_pk, out_buffer);
+        try self.encrypt(&app_state.target.kyber_pk, out_buffer);
 
         try extern_fns.send_msg(&full_out_buffer);
     }
