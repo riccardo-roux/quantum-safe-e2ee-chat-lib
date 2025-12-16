@@ -1,6 +1,11 @@
 # Quantum-Safe E2EE chat
 This chat library uses Kyber1024 for encryption, and Dilithium-5 for signatures.
 
+## Usage
+To use this library, you should only have 2 tasks to complete :
+* use the functions in `src/root.zig`
+* define the functions in `src/extern_fns.zig`
+
 ## TODO
 - [x] Basic send/receive
 - [x] Fully quantum-safe
