@@ -8,6 +8,10 @@
             .url = "git+https://gitlab.com/hydrogenreceptionist/zig-dilithium.git#2aa03649609932c2d637027e90dc831b0bf7c030",
             .hash = "zig_dilithium-0.0.0-G4pMm6sUAAAKRMOEtaPdb7NYawaqFqq_1FRi2XQNtDI6",
         },
+        .zig_kyber = .{
+            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-kyber#b51b69dee0aabd2b13284bb2e07f0c3cdbd25314",
+            .hash = "zig_kyber-0.0.0-FuT_veIUAAAH0VndooQDf9zVvX95pB-hp6y0MKU3Qzus",
+        },
     },
     .paths = .{
         "build.zig",

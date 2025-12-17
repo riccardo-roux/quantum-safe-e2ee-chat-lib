@@ -16,6 +16,9 @@ pub fn build(b: *std.Build) void {
     const zig_dilithium = b.dependency("zig_dilithium", .{ .target = target, .optimize = optimize });
     mod.root_module.addImport("zig_dilithium", zig_dilithium.module("zig_dilithium"));
 
+    const zig_kyber = b.dependency("zig_kyber", .{ .target = target, .optimize = optimize });
+    mod.root_module.addImport("zig_kyber", zig_kyber.module("zig_kyber"));
+
     b.installArtifact(mod);
 
     const mod_tests = b.addTest(.{

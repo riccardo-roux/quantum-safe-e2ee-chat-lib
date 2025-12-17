@@ -19,7 +19,7 @@ fn check_timestamp(timestamp_be: *const [8]u8) !void {
 }
 
 pub const Message = extern struct {
-    kyber_ciphertext: [Kyber.ciphertext_length]u8,
+    kyber_ciphertext: [Kyber.CIPHERTEXT_LEN]u8,
     nonce: [crypto.XChaChaPoly.nonce_length]u8,
     tag: [crypto.XChaChaPoly.tag_length]u8,
     ciphertext: [@sizeOf(MessagePlaintext)]u8,
@@ -128,16 +128,14 @@ pub const MessagePlaintext = extern struct {
         return data;
     }
 
-    pub fn encrypt(self: *const Self, target_kyber_pubkey: *Kyber.PublicKey, out: *Message) !void {
-        var encap_seed: [Kyber.encaps_seed_length]u8 = undefined;
-        extern_fns.random_bytes(&encap_seed, encap_seed.len);
-        const key = target_kyber_pubkey.encaps(encap_seed);
+    pub fn encrypt(self: *const Self, target_kyber_pubkey: *const [Kyber.PUBKEY_LEN]u8, out: *Message) !void {
+        var shared_secret: [32]u8 = undefined;
+
+        try Kyber.encap(target_kyber_pubkey, &out.kyber_ciphertext, &shared_secret, null);
 
         const out_bytes: []u8 = @ptrCast(out);
 
-        out.kyber_ciphertext = key.ciphertext;
-
-        try crypto.encrypt_xchachapoly(key.shared_secret, out_bytes[Kyber.ciphertext_length..], @ptrCast(self));
+        try crypto.encrypt_xchachapoly(shared_secret, out_bytes[Kyber.CIPHERTEXT_LEN..], @ptrCast(self));
     }
 
     pub fn full_sign_encrypt_send(self: *Self) !void {

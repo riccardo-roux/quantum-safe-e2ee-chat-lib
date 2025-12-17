@@ -3,35 +3,30 @@ const extern_fns = @import("extern_fns.zig");
 const allocator = @import("allocator.zig").allocator;
 
 pub const Dilithium = @import("zig_dilithium");
-pub const Kyber = std.crypto.kem.kyber_d00.Kyber1024;
+pub const Kyber = @import("zig_kyber");
 pub const Argon2 = std.crypto.pwhash.argon2;
 pub const XChaChaPoly = std.crypto.aead.chacha_poly.XChaCha20Poly1305;
 
-pub const Pubkey = struct {
-    kyber_pk: Kyber.PublicKey,
+pub const Pubkey = extern struct {
+    kyber_pk: [Kyber.PUBKEY_LEN]u8,
     dilithium_pk: [Dilithium.PUBKEY_LEN]u8,
 
-    pub const LENGTH = Kyber.PublicKey.bytes_length + Dilithium.PUBKEY_LEN;
+    pub const LENGTH = Kyber.PUBKEY_LEN + Dilithium.PUBKEY_LEN;
 
     const Self = @This();
 
-    pub fn init(raw_id: *const [LENGTH]u8) !Self {
-        var self: Self = undefined;
-
-        self.kyber_pk = try .fromBytes(raw_id[0..Kyber.PublicKey.bytes_length]);
-        self.dilithium_pk = raw_id[Kyber.PublicKey.bytes_length..].*;
-
-        return self;
+    pub fn init(raw_id: *const [LENGTH]u8) *const Self {
+        return @ptrCast(raw_id);
     }
 
-    pub fn to_bytes(self: *const Self, out: *[LENGTH]u8) void {
-        @memcpy(out[0..Kyber.PublicKey.bytes_length], &self.kyber_pk.toBytes());
-        @memcpy(out[Kyber.PublicKey.bytes_length..], &self.dilithium_pk);
+    pub fn to_bytes(self: *const Self) *const [LENGTH]u8 {
+        return @ptrCast(self);
     }
 };
 
 pub const Keypair = struct {
-    kyber_keypair: Kyber.KeyPair,
+    kyber_pk: [Kyber.PUBKEY_LEN]u8,
+    kyber_sk: [Kyber.SECRET_KEY_LEN]u8,
     dilithium_pk: [Dilithium.PUBKEY_LEN]u8,
     dilithium_sk: [Dilithium.SECRET_KEY_LEN]u8,
 
@@ -40,17 +35,21 @@ pub const Keypair = struct {
     pub fn init_deterministic(seed: []const u8, dilithium_pk: *const [Dilithium.PUBKEY_LEN]u8, dilithium_sk: *const [Dilithium.SECRET_KEY_LEN]u8) !Self {
         if (seed.len < 32) return error.WeakSeed;
 
-        var kyber_seed: [Kyber.seed_length]u8 = undefined;
+        var kyber_seed: [Kyber.SEED_LENGTH]u8 = undefined;
 
         try Argon2.kdf(allocator, &kyber_seed, seed, "this is kyber", .owasp_2id, .argon2id);
 
-        const kyber_keypair = try Kyber.KeyPair.generateDeterministic(kyber_seed);
+        var self: Self = undefined;
+        self.dilithium_pk = dilithium_pk.*;
+        self.dilithium_sk = dilithium_sk.*;
 
-        return .{ .kyber_keypair = kyber_keypair, .dilithium_pk = dilithium_pk.*, .dilithium_sk = dilithium_sk.* };
+        try Kyber.generate_keypair(&self.kyber_pk, &self.kyber_sk, kyber_seed);
+
+        return self;
     }
 
     pub fn pubkey(self: *const Self) Pubkey {
-        return .{ .kyber_pk = self.kyber_keypair.public_key, .dilithium_pk = self.dilithium_pk };
+        return .{ .kyber_pk = self.kyber_pk, .dilithium_pk = self.dilithium_pk };
     }
 };
 

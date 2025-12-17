@@ -35,13 +35,11 @@ pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u
 
     var new_state = state.State{
         .keypair = keypair,
-        .target = crypto.Pubkey.init(target_id) catch return 3,
-        .my_pubkey = undefined,
+        .target = crypto.Pubkey.init(target_id).*,
+        .my_pubkey = keypair.pubkey().to_bytes().*,
         .hashed_pubkey = undefined,
         .hashed_target = undefined,
     };
-
-    keypair.pubkey().to_bytes(&new_state.my_pubkey);
 
     std.crypto.hash.sha3.Sha3_256.hash(&new_state.my_pubkey, &new_state.hashed_pubkey, .{});
     std.crypto.hash.sha3.Sha3_256.hash(target_id, &new_state.hashed_target, .{});
