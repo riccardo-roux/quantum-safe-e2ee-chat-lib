@@ -77,7 +77,7 @@ pub const MessagePlaintext = extern struct {
     }
 
     pub fn update_time_and_sign(self: *Self, dilithium_pk: *const [Dilithium.PUBKEY_LEN]u8, dilithium_sk: *const [Dilithium.SECRET_KEY_LEN]u8) !void {
-        std.mem.writeInt(i64, &self.payload.timestamp_seconds, std.time.timestamp(), .big);
+        std.mem.writeInt(i64, &self.payload.timestamp_seconds, extern_fns.get_timestamp(), .big);
 
         self.author = dilithium_pk.*;
 
@@ -95,7 +95,10 @@ pub const MessagePlaintext = extern struct {
         std.mem.writeInt(u16, &data.payload.data.text.len, @intCast(text.len), .big);
 
         @memcpy(data.payload.data.text.text_and_padding[0..text.len], text);
-        std.crypto.random.bytes(data.payload.data.text.text_and_padding[text.len..]);
+        {
+            const slice = data.payload.data.text.text_and_padding[text.len..];
+            extern_fns.random_bytes(slice.ptr, slice.len);
+        }
 
         return data;
     }
@@ -105,7 +108,10 @@ pub const MessagePlaintext = extern struct {
         data.payload.kind = .received_confirmation;
 
         data.payload.data.received_confirmation.id = id.*;
-        std.crypto.random.bytes(&data.payload.data.received_confirmation.random_padding);
+        {
+            const slice = &data.payload.data.received_confirmation.random_padding;
+            extern_fns.random_bytes(slice, slice.len);
+        }
 
         return data;
     }
@@ -114,13 +120,18 @@ pub const MessagePlaintext = extern struct {
         var data: Self = undefined;
         data.payload.kind = .empty_message;
 
-        std.crypto.random.bytes(&data.payload.data.empty_random_message);
+        {
+            const slice = &data.payload.data.empty_random_message;
+            extern_fns.random_bytes(slice, slice.len);
+        }
 
         return data;
     }
 
     pub fn encrypt(self: *const Self, target_kyber_pubkey: *Kyber.PublicKey, out: *Message) !void {
-        const key = target_kyber_pubkey.encaps(null);
+        var encap_seed: [Kyber.encaps_seed_length]u8 = undefined;
+        extern_fns.random_bytes(&encap_seed, encap_seed.len);
+        const key = target_kyber_pubkey.encaps(encap_seed);
 
         const out_bytes: []u8 = @ptrCast(out);
 
@@ -136,13 +147,13 @@ pub const MessagePlaintext = extern struct {
         var full_out_buffer: [32 + @sizeOf(Message)]u8 = undefined;
         @memcpy(full_out_buffer[0..32], &app_state.hashed_target);
 
-        const out_buffer: *Message = @ptrCast(full_out_buffer[constants.DILITHIUM_PUBKEY_LEN..]);
+        const out_buffer: *Message = @ptrCast(full_out_buffer[32..]);
 
         try self.update_time_and_sign(&keypair.dilithium_pk, &keypair.dilithium_sk);
 
         try self.encrypt(&app_state.target.kyber_pk, out_buffer);
 
-        try extern_fns.send_msg(&full_out_buffer);
+        extern_fns.send_msg(&full_out_buffer);
     }
 
     pub fn full_sign_encrypt_send_text(text: []const u8, id: [32]u8) !void {

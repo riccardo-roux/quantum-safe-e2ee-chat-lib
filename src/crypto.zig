@@ -1,13 +1,10 @@
 const std = @import("std");
+const extern_fns = @import("extern_fns.zig");
 
 pub const Dilithium = @import("zig_dilithium");
 pub const Kyber = std.crypto.kem.kyber_d00.Kyber1024;
 pub const Argon2 = std.crypto.pwhash.argon2;
 pub const XChaChaPoly = std.crypto.aead.chacha_poly.XChaCha20Poly1305;
-
-comptime {
-    std.debug.assert(Dilithium.PUBKEY_LEN == @import("constants.zig").DILITHIUM_PUBKEY_LEN);
-}
 
 var GPA = std.heap.GeneralPurposeAllocator(.{}){};
 const allocator = GPA.allocator();
@@ -69,7 +66,8 @@ pub fn encrypt_xchachapoly(key: [32]u8, out: []u8, plaintext: []const u8) !void 
     if (out.len != plaintext.len + CHACHAPOLY_DATA_LEN) return error.LengthMismatch;
 
     const nonce: *[XChaChaPoly.nonce_length]u8 = out[0..XChaChaPoly.nonce_length];
-    std.crypto.random.bytes(nonce);
+
+    extern_fns.random_bytes(nonce, nonce.len);
 
     const tag: *[XChaChaPoly.tag_length]u8 = out[nonce.len..CHACHAPOLY_DATA_LEN];
 

@@ -1,7 +1,6 @@
 const state = @import("state.zig");
 const std = @import("std");
 const listen_mod = @import("listen.zig");
-const fake_msg_mod = @import("fake_messages.zig");
 const keyfile_mod = @import("keyfile.zig");
 const constants = @import("constants.zig");
 const extern_fns = @import("extern_fns.zig");
@@ -36,7 +35,7 @@ pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u
 
     var new_state = state.State{
         .keypair = keypair,
-        .target = .init(target_id) catch return 3,
+        .target = crypto.Pubkey.init(target_id) catch return 3,
         .my_pubkey = undefined,
         .hashed_pubkey = undefined,
         .hashed_target = undefined,
@@ -67,7 +66,7 @@ pub export fn sayHiToServer() u8 {
 ///Returns 0 on success
 pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
     var id: [32]u8 = undefined;
-    std.crypto.random.bytes(&id);
+    extern_fns.random_bytes(&id, id.len);
 
     extern_fns.append_sending_msg(&id, txt_ptr, txt_len);
 
@@ -95,7 +94,7 @@ pub export fn send_fake_message_err() u8 {
 ///
 /// If already received, the other peer will simply send a new receipt confirmation, without displaying it again
 pub export fn resend_msg(id: *const [32]u8, txt_ptr: [*]const u8, txt_len: usize) u8 {
-    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id) catch return 1;
+    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id.*) catch return 1;
 
     return 0;
 }

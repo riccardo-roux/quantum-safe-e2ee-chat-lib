@@ -8,3 +8,6 @@ pub extern fn mark_sending_msg_as_waiting_for_confirmation(id: *const [32]u8) vo
 pub extern fn mark_waiting_for_confirmation_msg_as_received(id: *const [32]u8) void;
 pub extern fn append_msg(is_from_me: bool, content_ptr: [*]const u8, content_len: usize) void;
 pub extern fn update_last_time_online() void;
+pub extern fn random_bytes(ptr: [*]u8, len: usize) void;
+///in seconds
+pub extern fn get_timestamp() i64;

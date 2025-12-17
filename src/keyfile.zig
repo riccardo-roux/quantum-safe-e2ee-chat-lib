@@ -4,6 +4,7 @@ const Kyber = crypto.Kyber;
 const Argon2 = crypto.Argon2;
 const allocator = @import("allocator.zig").allocator;
 const state = @import("state.zig");
+const extern_fns = @import("extern_fns.zig");
 
 pub const KEYFILE_SALT_LEN = 32;
 pub const KEYFILE_PLAINTEXT_LEN = 32 + crypto.Dilithium.PUBKEY_LEN + crypto.Dilithium.SECRET_KEY_LEN;
@@ -25,7 +26,7 @@ pub fn get_keypair_from_keyfile(file_content: *const [KEYFILE_LEN]u8, keyfile_pa
 ///returns 0 on success
 pub fn generate_root_file(password: []const u8, keyfile_content_out: *[KEYFILE_LEN]u8) !void {
     const salt = keyfile_content_out[0..KEYFILE_SALT_LEN];
-    std.crypto.random.bytes(salt);
+    extern_fns.random_bytes(salt, salt.len);
 
     var derived_password: [32]u8 = undefined;
     try Argon2.kdf(allocator, &derived_password, password, salt, .owasp_2id, .argon2id);
@@ -35,7 +36,7 @@ pub fn generate_root_file(password: []const u8, keyfile_content_out: *[KEYFILE_L
     var plaintext: [KEYFILE_PLAINTEXT_LEN]u8 = undefined;
 
     const seed = plaintext[0..32];
-    std.crypto.random.bytes(seed);
+    extern_fns.random_bytes(seed, seed.len);
 
     try crypto.Dilithium.generate_keypair(plaintext[32 .. 32 + crypto.Dilithium.PUBKEY_LEN], plaintext[32 + crypto.Dilithium.PUBKEY_LEN ..]);
 
