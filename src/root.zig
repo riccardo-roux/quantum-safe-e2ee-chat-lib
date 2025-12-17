@@ -98,3 +98,8 @@ pub export fn resend_msg(id: *const [32]u8, txt_ptr: [*]const u8, txt_len: usize
 
     return 0;
 }
+
+///Defines the C-declared randombytes function
+pub export fn randombytes(ptr: [*]u8, len: usize) void {
+    extern_fns.random_bytes(ptr, len);
+}

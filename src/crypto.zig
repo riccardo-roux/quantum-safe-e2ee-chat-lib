@@ -1,13 +1,11 @@
 const std = @import("std");
 const extern_fns = @import("extern_fns.zig");
+const allocator = @import("allocator.zig").allocator;
 
 pub const Dilithium = @import("zig_dilithium");
 pub const Kyber = std.crypto.kem.kyber_d00.Kyber1024;
 pub const Argon2 = std.crypto.pwhash.argon2;
 pub const XChaChaPoly = std.crypto.aead.chacha_poly.XChaCha20Poly1305;
-
-var GPA = std.heap.GeneralPurposeAllocator(.{}){};
-const allocator = GPA.allocator();
 
 pub const Pubkey = struct {
     kyber_pk: Kyber.PublicKey,
