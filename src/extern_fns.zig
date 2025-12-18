@@ -13,7 +13,7 @@ pub extern fn update_last_time_online() void;
 pub fn random_bytes(buf: []u8) void {
     //The random_bytes functions only needs to be implemented for WASM
     if (@import("builtin").target.cpu.arch.isWasm()) {
-        @extern(*const fn (ptr: [*]u8, len: usize) void, .{ .name = "randombytes" })(buf.ptr, buf.len);
+        @extern(*const fn (ptr: [*]u8, len: usize) callconv(.c) void, .{ .name = "randombytes" })(buf.ptr, buf.len);
     } else std.crypto.random.bytes(buf);
 }
 
