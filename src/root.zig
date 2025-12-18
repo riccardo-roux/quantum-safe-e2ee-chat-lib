@@ -10,7 +10,7 @@ const allocator = @import("allocator.zig").allocator;
 
 pub export fn alloc(len: usize) [*]u8 {
     //TODO perhaps handle that better, but it should probably crash if it happens anyway
-    const slice = allocator.alloc(u8, len) catch undefined;
+    const slice = allocator.alloc(u8, len) catch unreachable;
     return slice.ptr;
 }
 
