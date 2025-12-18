@@ -1,4 +1,5 @@
 const constants = @import("constants.zig");
+const std = @import("std");
 
 pub extern fn send_hi(pubkey: *const [constants.HASHED_PUBKEY]u8) void;
 pub extern fn send_msg(data: *const [constants.HASHED_PUBKEY + constants.FULL_BLOCK_SIZE]u8) void;
@@ -8,6 +9,13 @@ pub extern fn mark_sending_msg_as_waiting_for_confirmation(id: *const [32]u8) vo
 pub extern fn mark_waiting_for_confirmation_msg_as_received(id: *const [32]u8) void;
 pub extern fn append_msg(is_from_me: bool, content_ptr: [*]const u8, content_len: usize) void;
 pub extern fn update_last_time_online() void;
-pub extern fn random_bytes(ptr: [*]u8, len: usize) void;
+
+pub fn random_bytes(buf: []u8) void {
+    //The random_bytes functions only needs to be implemented for WASM
+    if (@import("builtin").target.cpu.arch.isWasm()) {
+        @extern(*const fn (ptr: [*]u8, len: usize) void, .{ .name = "randombytes" })(buf.ptr, buf.len);
+    } else std.crypto.random.bytes(buf);
+}
+
 ///in seconds
 pub extern fn get_timestamp() i64;

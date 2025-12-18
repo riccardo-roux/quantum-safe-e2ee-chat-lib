@@ -64,7 +64,7 @@ pub fn encrypt_xchachapoly(key: [32]u8, out: []u8, plaintext: []const u8) !void 
 
     const nonce: *[XChaChaPoly.nonce_length]u8 = out[0..XChaChaPoly.nonce_length];
 
-    extern_fns.random_bytes(nonce, nonce.len);
+    extern_fns.random_bytes(nonce);
 
     const tag: *[XChaChaPoly.tag_length]u8 = out[nonce.len..CHACHAPOLY_DATA_LEN];
 

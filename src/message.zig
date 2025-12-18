@@ -97,7 +97,7 @@ pub const MessagePlaintext = extern struct {
         @memcpy(data.payload.data.text.text_and_padding[0..text.len], text);
         {
             const slice = data.payload.data.text.text_and_padding[text.len..];
-            extern_fns.random_bytes(slice.ptr, slice.len);
+            extern_fns.random_bytes(slice);
         }
 
         return data;
@@ -110,7 +110,7 @@ pub const MessagePlaintext = extern struct {
         data.payload.data.received_confirmation.id = id.*;
         {
             const slice = &data.payload.data.received_confirmation.random_padding;
-            extern_fns.random_bytes(slice, slice.len);
+            extern_fns.random_bytes(slice);
         }
 
         return data;
@@ -122,7 +122,7 @@ pub const MessagePlaintext = extern struct {
 
         {
             const slice = &data.payload.data.empty_random_message;
-            extern_fns.random_bytes(slice, slice.len);
+            extern_fns.random_bytes(slice);
         }
 
         return data;

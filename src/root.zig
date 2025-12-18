@@ -64,7 +64,7 @@ pub export fn sayHiToServer() u8 {
 ///Returns 0 on success
 pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
     var id: [32]u8 = undefined;
-    extern_fns.random_bytes(&id, id.len);
+    extern_fns.random_bytes(&id);
 
     extern_fns.append_sending_msg(&id, txt_ptr, txt_len);
 
@@ -95,9 +95,4 @@ pub export fn resend_msg(id: *const [32]u8, txt_ptr: [*]const u8, txt_len: usize
     message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id.*) catch return 1;
 
     return 0;
-}
-
-///Defines the C-declared randombytes function
-pub export fn randombytes(ptr: [*]u8, len: usize) void {
-    extern_fns.random_bytes(ptr, len);
 }
