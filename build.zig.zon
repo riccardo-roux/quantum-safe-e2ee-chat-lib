@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.15.2",
     .dependencies = .{
         .zig_dilithium = .{
-            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-dilithium.git#2aa03649609932c2d637027e90dc831b0bf7c030",
-            .hash = "zig_dilithium-0.0.0-G4pMm6sUAAAKRMOEtaPdb7NYawaqFqq_1FRi2XQNtDI6",
+            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-dilithium#f36b62f4f87903ef9d3ea278473c5dd60593d1e9",
+            .hash = "zig_dilithium-0.0.0-G4pMm5AUAAD9dJUCvMH2aHNR2n1ZgCfs2te9rRCqX6-E",
         },
         .zig_kyber = .{
             .url = "git+https://gitlab.com/hydrogenreceptionist/zig-kyber#21af28d3cffc28da1ebb1405e1075ea2a8d5cf2c",
