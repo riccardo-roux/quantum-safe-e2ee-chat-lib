@@ -9,8 +9,8 @@
             .hash = "zig_dilithium-0.0.0-G4pMm6sUAAAKRMOEtaPdb7NYawaqFqq_1FRi2XQNtDI6",
         },
         .zig_kyber = .{
-            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-kyber#725d90e15d008a68fc8ce534115272075b1e9d05",
-            .hash = "zig_kyber-0.0.0-FuT_vcwUAAARecGm3TwItufezeAlwIKBlwlmfsCzsF1J",
+            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-kyber#21af28d3cffc28da1ebb1405e1075ea2a8d5cf2c",
+            .hash = "zig_kyber-0.0.0-FuT_vTsWAADms0VBJKaiYaWL4EOf4Xf98YR6BKJR1xvA",
         },
     },
     .paths = .{
