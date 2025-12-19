@@ -1,4 +1,5 @@
-pub const SERVER_PORT = 7777;
-pub const TEXT_SIZE = 4096 - 32 - 1;
-pub const FULL_BLOCK_SIZE = 12933;
+pub const TEXT_SIZE = 65535;
+pub const FULL_BLOCK_SIZE = 74405;
 pub const HASHED_PUBKEY = 32;
+pub const KEYFILE_LENGTH = 7592;
+pub const HEX_PUBKEY_LENGTH = 8320;

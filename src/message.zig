@@ -26,12 +26,6 @@ pub const Message = extern struct {
 
     const Self = @This();
 
-    comptime {
-        if (@sizeOf(Self) != constants.FULL_BLOCK_SIZE) {
-            @compileLog(@sizeOf(Self), constants.FULL_BLOCK_SIZE);
-        }
-    }
-
     pub fn decrypt(self: *const Self, kyber_keypair: *const Kyber.KeyPair, out: *MessagePlaintext) !void {
         const key = try kyber_keypair.secret_key.decaps(&self.kyber_ciphertext);
 
@@ -186,5 +180,5 @@ pub const MessagePlaintextPayloadKindDataText = extern struct {
 
 pub const MessagePlaintextPayloadKindDataReceivedConfirmation = extern struct {
     id: [32]u8,
-    random_padding: [2 + TEXT_SIZE]u8,
+    random_padding: [@sizeOf(MessagePlaintextPayloadKindDataText) - 32]u8,
 };

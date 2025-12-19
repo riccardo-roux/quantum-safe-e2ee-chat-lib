@@ -8,6 +8,10 @@ const crypto = @import("crypto.zig");
 const message_mod = @import("message.zig");
 const allocator = @import("allocator.zig").allocator;
 
+comptime {
+    _ = @import("constants_test.zig");
+}
+
 pub export fn alloc(len: usize) [*]u8 {
     //TODO perhaps handle that better, but it should probably crash if it happens anyway
     const slice = allocator.alloc(u8, len) catch unreachable;
