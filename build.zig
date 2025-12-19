@@ -41,6 +41,8 @@ pub fn build(b: *std.Build) void {
         });
         exe.entry = .disabled;
         exe.rdynamic = true;
+        exe.export_memory = false;
+        // exe.import_memory = true;
 
         exe.root_module.addImport("zig_dilithium", zig_dilithium.module("zig_dilithium"));
         exe.root_module.addImport("zig_kyber", zig_kyber.module("zig_kyber"));

@@ -23,7 +23,6 @@ pub fn get_keypair_from_keyfile(file_content: *const [KEYFILE_LEN]u8, keyfile_pa
     return try crypto.Keypair.init_deterministic(decrypted_key[0..32], decrypted_key[32 .. 32 + crypto.Dilithium.PUBKEY_LEN], decrypted_key[32 + crypto.Dilithium.PUBKEY_LEN ..]);
 }
 
-///returns 0 on success
 pub fn generate_root_file(password: []const u8, keyfile_content_out: *[KEYFILE_LEN]u8) !void {
     const salt = keyfile_content_out[0..KEYFILE_SALT_LEN];
     extern_fns.random_bytes(salt);
