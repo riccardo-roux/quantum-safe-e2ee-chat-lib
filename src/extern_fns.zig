@@ -1,7 +1,6 @@
 const constants = @import("constants.zig");
 const std = @import("std");
 
-pub extern fn send_hi(pubkey: *const [constants.HASHED_PUBKEY]u8) void;
 pub extern fn send_msg(data: *const [constants.HASHED_PUBKEY + constants.FULL_BLOCK_SIZE]u8) void;
 pub extern fn append_sending_msg(hex_id: *const [2 * 32]u8, content_ptr: [*]const u8, content_len: usize) void;
 pub extern fn mark_sending_msg_as_waiting_for_confirmation(hex_id: *const [2 * 32]u8) void;
