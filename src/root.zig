@@ -45,7 +45,7 @@ pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u
         .hashed_target = undefined,
     };
 
-    std.crypto.hash.sha3.Sha3_256.hash(&new_state.my_pubkey, &my_hashed_pubkey, .{});
+    std.crypto.hash.sha3.Sha3_256.hash(&new_state.my_pubkey, my_hashed_pubkey, .{});
     std.crypto.hash.sha3.Sha3_256.hash(&target_id, &new_state.hashed_target, .{});
 
     my_hex_pubkey_out.* = std.fmt.bytesToHex(&new_state.my_pubkey, .lower);
