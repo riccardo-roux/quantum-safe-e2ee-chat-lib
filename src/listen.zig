@@ -57,7 +57,7 @@ pub fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) !voi
             }
         },
         .ReceivedConfirmation => |id| {
-            extern_fns.mark_waiting_for_confirmation_msg_as_received(&id);
+            extern_fns.mark_waiting_for_confirmation_msg_as_received(&std.fmt.bytesToHex(&id, .lower));
         },
         .Empty => {},
     }

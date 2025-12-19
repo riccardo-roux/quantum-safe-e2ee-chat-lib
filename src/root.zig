@@ -26,12 +26,15 @@ pub export fn generate_keyfile_content(password_ptr: [*]const u8, password_len: 
 }
 
 ///Returns 0 on success
-pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u8, keyfile_password_ptr: [*]const u8, keyfile_password_len: usize, target_id: *const [crypto.Pubkey.LENGTH]u8, my_pubkey_out: *[crypto.Pubkey.LENGTH]u8) u8 {
+pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u8, keyfile_password_ptr: [*]const u8, keyfile_password_len: usize, hex_target_id: *const [crypto.Pubkey.LENGTH * 2]u8, my_hex_pubkey_out: *[crypto.Pubkey.LENGTH * 2]u8) u8 {
     if (state.app_state != null) {
         return 1;
     }
 
-    const keypair = keyfile_mod.get_keypair_from_keyfile(keyfile_content, keyfile_password_ptr[0..keyfile_password_len]) catch return 2;
+    var target_id: [crypto.Pubkey.LENGTH]u8 = undefined;
+    _ = std.fmt.hexToBytes(&target_id, hex_target_id) catch return 2;
+
+    const keypair = keyfile_mod.get_keypair_from_keyfile(keyfile_content, keyfile_password_ptr[0..keyfile_password_len]) catch return 3;
 
     var new_state = state.State{
         .keypair = keypair,
@@ -44,7 +47,7 @@ pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u
     std.crypto.hash.sha3.Sha3_256.hash(&new_state.my_pubkey, &new_state.hashed_pubkey, .{});
     std.crypto.hash.sha3.Sha3_256.hash(target_id, &new_state.hashed_target, .{});
 
-    my_pubkey_out.* = new_state.my_pubkey;
+    my_hex_pubkey_out.* = std.fmt.bytesToHex(&new_state.my_pubkey, .lower);
 
     return 0;
 }
@@ -66,14 +69,16 @@ pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
     var id: [32]u8 = undefined;
     extern_fns.random_bytes(&id);
 
-    extern_fns.append_sending_msg(&id, txt_ptr, txt_len);
+    const hex_id = std.fmt.bytesToHex(&id, .lower);
+
+    extern_fns.append_sending_msg(&hex_id, txt_ptr, txt_len);
 
     {
         const res = resend_msg(&id, txt_ptr, txt_len);
         if (res != 0) return res;
     }
 
-    extern_fns.mark_sending_msg_as_waiting_for_confirmation(&id);
+    extern_fns.mark_sending_msg_as_waiting_for_confirmation(&hex_id);
 
     return 0;
 }
@@ -91,8 +96,11 @@ pub export fn send_fake_message_err() u8 {
 /// Resend the message
 ///
 /// If already received, the other peer will simply send a new receipt confirmation, without displaying it again
-pub export fn resend_msg(id: *const [32]u8, txt_ptr: [*]const u8, txt_len: usize) u8 {
-    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id.*) catch return 1;
+pub export fn resend_msg(hex_id: *const [2 * 32]u8, txt_ptr: [*]const u8, txt_len: usize) u8 {
+    var id: [32]u8 = undefined;
+    _ = std.fmt.hexToBytes(&id, hex_id) catch return 1;
+
+    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id.*) catch return 2;
 
     return 0;
 }
