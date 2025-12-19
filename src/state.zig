@@ -4,7 +4,7 @@ const Mutex = @import("mutex.zig").Mutex;
 pub const State = struct {
     keypair: crypto.Keypair,
     my_pubkey: [crypto.Pubkey.LENGTH]u8,
-    target: crypto.Pubkey,
+    target: ?crypto.Pubkey,
     hashed_target: [32]u8,
 };
 

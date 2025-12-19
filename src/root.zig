@@ -28,27 +28,34 @@ pub export fn generate_keyfile_content(password_ptr: [*]const u8, password_len: 
 ///**WARNING : Must send the hashed pubkey to the server just after connecting and before any other function that would send data to the server**
 ///
 ///Returns 0 on success
-pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u8, keyfile_password_ptr: [*]const u8, keyfile_password_len: usize, hex_target_id: *const [crypto.Pubkey.LENGTH * 2]u8, my_hex_pubkey_out: *[crypto.Pubkey.LENGTH * 2]u8, my_hashed_pubkey: *[32]u8) u8 {
+pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u8, keyfile_password_ptr: [*]const u8, keyfile_password_len: usize, my_hex_pubkey_out: *[crypto.Pubkey.LENGTH * 2]u8, my_hashed_pubkey: *[32]u8) u8 {
     if (state.app_state != null) {
         return 1;
     }
-
-    var target_id: [crypto.Pubkey.LENGTH]u8 = undefined;
-    _ = std.fmt.hexToBytes(&target_id, hex_target_id) catch return 2;
 
     const keypair = keyfile_mod.get_keypair_from_keyfile(keyfile_content, keyfile_password_ptr[0..keyfile_password_len]) catch return 3;
 
     var new_state = state.State{
         .keypair = keypair,
-        .target = crypto.Pubkey.init(&target_id).*,
+        .target = null,
         .my_pubkey = keypair.pubkey().to_bytes().*,
         .hashed_target = undefined,
     };
 
     std.crypto.hash.sha3.Sha3_256.hash(&new_state.my_pubkey, my_hashed_pubkey, .{});
-    std.crypto.hash.sha3.Sha3_256.hash(&target_id, &new_state.hashed_target, .{});
 
     my_hex_pubkey_out.* = std.fmt.bytesToHex(&new_state.my_pubkey, .lower);
+
+    return 0;
+}
+
+pub export fn set_target(hex_target_id: *const [crypto.Pubkey.LENGTH * 2]u8) u8 {
+    var target_id: [crypto.Pubkey.LENGTH]u8 = undefined;
+    _ = std.fmt.hexToBytes(&target_id, hex_target_id) catch return 2;
+
+    state.app_state.?.target = crypto.Pubkey.init(&target_id).*;
+
+    std.crypto.hash.sha3.Sha3_256.hash(&target_id, &state.app_state.?.hashed_target, .{});
 
     return 0;
 }

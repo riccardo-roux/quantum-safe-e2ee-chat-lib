@@ -149,7 +149,7 @@ pub const MessagePlaintext = extern struct {
 
         try self.update_time_and_sign(&keypair.dilithium_pk, &keypair.dilithium_sk);
 
-        try self.encrypt(&app_state.target.kyber_pk, out_buffer);
+        try self.encrypt(&app_state.target.?.kyber_pk, out_buffer);
 
         extern_fns.send_msg(&full_out_buffer);
     }
