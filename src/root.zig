@@ -38,14 +38,14 @@ pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u
 
     var new_state = state.State{
         .keypair = keypair,
-        .target = crypto.Pubkey.init(target_id).*,
+        .target = crypto.Pubkey.init(&target_id).*,
         .my_pubkey = keypair.pubkey().to_bytes().*,
         .hashed_pubkey = undefined,
         .hashed_target = undefined,
     };
 
     std.crypto.hash.sha3.Sha3_256.hash(&new_state.my_pubkey, &new_state.hashed_pubkey, .{});
-    std.crypto.hash.sha3.Sha3_256.hash(target_id, &new_state.hashed_target, .{});
+    std.crypto.hash.sha3.Sha3_256.hash(&target_id, &new_state.hashed_target, .{});
 
     my_hex_pubkey_out.* = std.fmt.bytesToHex(&new_state.my_pubkey, .lower);
 
@@ -74,7 +74,7 @@ pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
     extern_fns.append_sending_msg(&hex_id, txt_ptr, txt_len);
 
     {
-        const res = resend_msg(&id, txt_ptr, txt_len);
+        const res = resend_msg(&hex_id, txt_ptr, txt_len);
         if (res != 0) return res;
     }
 
@@ -100,7 +100,7 @@ pub export fn resend_msg(hex_id: *const [2 * 32]u8, txt_ptr: [*]const u8, txt_le
     var id: [32]u8 = undefined;
     _ = std.fmt.hexToBytes(&id, hex_id) catch return 1;
 
-    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id.*) catch return 2;
+    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id) catch return 2;
 
     return 0;
 }
