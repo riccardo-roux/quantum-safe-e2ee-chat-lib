@@ -1,5 +1,6 @@
 const constants = @import("constants.zig");
 const std = @import("std");
+const allocator = @import("allocator.zig").allocator;
 
 pub extern fn send_msg(data: *const [constants.HASHED_PUBKEY + constants.FULL_BLOCK_SIZE]u8) void;
 pub extern fn append_sending_msg(hex_id: *const [2 * 32]u8, content_ptr: [*]const u8, content_len: usize) void;
@@ -22,4 +23,12 @@ pub fn get_timestamp() i64 {
         @extern(*const fn () callconv(.c) i64, .{ .name = "get_timestamp" })()
     else
         std.time.timestamp();
+}
+
+pub fn print_error(comptime fmt: []const u8, args: anytype) void {
+    if (@import("builtin").cpu.arch.isWasm()) {
+        const data_str = std.fmt.allocPrint(allocator, fmt, args) catch return;
+        defer allocator.free(data_str);
+        @extern(*const fn (ptr: [*]u8, len: usize) callconv(.c) void, .{ .name = "print_error" })(data_str.ptr, data_str.len);
+    } else std.log.err(fmt, args);
 }

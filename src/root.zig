@@ -24,7 +24,10 @@ pub export fn free(ptr: [*]u8, len: usize) void {
 
 ///Returns 0 on success
 pub export fn generate_keyfile_content(password_ptr: [*]const u8, password_len: usize, keyfile_content_out: *[keyfile_mod.KEYFILE_LEN]u8) u8 {
-    keyfile_mod.generate_root_file(password_ptr[0..password_len], keyfile_content_out) catch return 1;
+    keyfile_mod.generate_root_file(password_ptr[0..password_len], keyfile_content_out) catch |e| {
+        extern_fns.print_error("Error generating root file : {}", .{e});
+        return 1;
+    };
 
     return 0;
 }
@@ -34,10 +37,14 @@ pub export fn generate_keyfile_content(password_ptr: [*]const u8, password_len: 
 ///Returns 0 on success
 pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u8, keyfile_password_ptr: [*]const u8, keyfile_password_len: usize, my_hex_pubkey_out: *[crypto.Pubkey.LENGTH * 2]u8, my_hashed_pubkey: *[32]u8) u8 {
     if (state.app_state != null) {
+        extern_fns.print_error("Invalid state", .{});
         return 1;
     }
 
-    const keypair = keyfile_mod.get_keypair_from_keyfile(keyfile_content, keyfile_password_ptr[0..keyfile_password_len]) catch return 3;
+    const keypair = keyfile_mod.get_keypair_from_keyfile(keyfile_content, keyfile_password_ptr[0..keyfile_password_len]) catch |e| {
+        extern_fns.print_error("Error getting keypair from keyfile : {}", .{e});
+        return 1;
+    };
 
     var new_state = state.State{
         .keypair = keypair,
@@ -50,12 +57,17 @@ pub export fn init_everything(keyfile_content: *const [keyfile_mod.KEYFILE_LEN]u
 
     my_hex_pubkey_out.* = std.fmt.bytesToHex(&new_state.my_pubkey, .lower);
 
+    state.app_state = new_state;
+
     return 0;
 }
 
 pub export fn set_target(hex_target_id: *const [crypto.Pubkey.LENGTH * 2]u8) u8 {
     var target_id: [crypto.Pubkey.LENGTH]u8 = undefined;
-    _ = std.fmt.hexToBytes(&target_id, hex_target_id) catch return 2;
+    _ = std.fmt.hexToBytes(&target_id, hex_target_id) catch |e| {
+        extern_fns.print_error("Invalid hex target id to set : {}", .{e});
+        return 1;
+    };
 
     state.app_state.?.target = crypto.Pubkey.init(&target_id).*;
 
@@ -88,7 +100,10 @@ pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
 /// Returns 0 on success
 pub export fn send_fake_message_err() u8 {
     var plaintext = message_mod.MessagePlaintext.init_empty();
-    plaintext.full_sign_encrypt_send() catch return 1;
+    plaintext.full_sign_encrypt_send() catch |e| {
+        extern_fns.print_error("Error sending empty message : {}", .{e});
+        return 1;
+    };
 
     return 0;
 }
@@ -98,15 +113,24 @@ pub export fn send_fake_message_err() u8 {
 /// If already received, the other peer will simply send a new receipt confirmation, without displaying it again
 pub export fn resend_msg(hex_id: *const [2 * 32]u8, txt_ptr: [*]const u8, txt_len: usize) u8 {
     var id: [32]u8 = undefined;
-    _ = std.fmt.hexToBytes(&id, hex_id) catch return 1;
+    _ = std.fmt.hexToBytes(&id, hex_id) catch |e| {
+        extern_fns.print_error("Error while trying to resend message : invalid hex id : {}", .{e});
+        return 1;
+    };
 
-    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id) catch return 2;
+    message_mod.MessagePlaintext.full_sign_encrypt_send_text(txt_ptr[0..txt_len], id) catch |e| {
+        extern_fns.print_error("Error while trying to sign, encrypt and send text : {}", .{e});
+        return 1;
+    };
 
     return 0;
 }
 
 pub export fn handle_msg(ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) u8 {
-    listen_mod.handle_new_msg(ciphertext) catch return 1;
+    listen_mod.handle_new_msg(ciphertext) catch |e| {
+        extern_fns.print_error("Error while trying to handle new msg : {}", .{e});
+        return 1;
+    };
 
     return 0;
 }
