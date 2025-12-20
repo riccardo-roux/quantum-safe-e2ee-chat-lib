@@ -104,3 +104,9 @@ pub export fn resend_msg(hex_id: *const [2 * 32]u8, txt_ptr: [*]const u8, txt_le
 
     return 0;
 }
+
+pub export fn handle_msg(ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) u8 {
+    listen_mod.handle_new_msg(ciphertext) catch return 1;
+
+    return 0;
+}

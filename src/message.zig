@@ -15,7 +15,7 @@ const MAX_TIMESTAMP_DIFF_ALLOWED_SECONDS = 60;
 fn check_timestamp(timestamp_be: *const [8]u8) !void {
     const timestamp = std.mem.readInt(i64, timestamp_be, .big);
 
-    if (@abs(std.time.timestamp() - timestamp) > MAX_TIMESTAMP_DIFF_ALLOWED_SECONDS) return error.ReplayAttackRisk;
+    if (@abs(extern_fns.get_timestamp() - timestamp) > MAX_TIMESTAMP_DIFF_ALLOWED_SECONDS) return error.ReplayAttackRisk;
 }
 
 pub const Message = extern struct {
@@ -26,12 +26,13 @@ pub const Message = extern struct {
 
     const Self = @This();
 
-    pub fn decrypt(self: *const Self, kyber_keypair: *const Kyber.KeyPair, out: *MessagePlaintext) !void {
-        const key = try kyber_keypair.secret_key.decaps(&self.kyber_ciphertext);
+    pub fn decrypt(self: *const Self, kyber_sk: *const [Kyber.SECRET_KEY_LEN]u8, out: *MessagePlaintext) !void {
+        var key: [32]u8 = undefined;
+        try Kyber.decap(kyber_sk, &self.kyber_ciphertext, &key);
 
         const self_bytes: []const u8 = @ptrCast(self);
 
-        try crypto.decrypt_xchachapoly(key, @ptrCast(out), self_bytes[Kyber.ciphertext_length..]);
+        try crypto.decrypt_xchachapoly(key, @ptrCast(out), self_bytes[Kyber.CIPHERTEXT_LEN..]);
     }
 };
 

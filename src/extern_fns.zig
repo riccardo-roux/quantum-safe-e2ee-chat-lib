@@ -17,4 +17,9 @@ pub fn random_bytes(buf: []u8) void {
 }
 
 ///in seconds
-pub extern fn get_timestamp() i64;
+pub fn get_timestamp() i64 {
+    return if (@import("builtin").cpu.arch.isWasm())
+        @extern(*const fn () callconv(.c) i64, .{ .name = "get_timestamp" })()
+    else
+        std.time.timestamp();
+}

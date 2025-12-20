@@ -1,5 +1,4 @@
 const crypto = @import("crypto.zig");
-const Mutex = @import("mutex.zig").Mutex;
 
 pub const State = struct {
     keypair: crypto.Keypair,

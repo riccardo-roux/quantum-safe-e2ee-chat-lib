@@ -5,10 +5,12 @@ const allocator = @import("allocator.zig").allocator;
 const constants = @import("constants.zig");
 const crypto = @import("crypto.zig");
 const extern_fns = @import("extern_fns.zig");
+const Mutex = @import("mutex.zig").Mutex;
+
+const isWASM = @import("builtin").cpu.arch.isWasm();
 
 /// do not append the message but only send a receipt confirmation
-var receivedMsgIds = std.AutoHashMap([32]u8, void).init(allocator);
-var receivedMsgIdsMutex = std.Thread.Mutex{};
+var receivedMsgIds = Mutex(std.AutoHashMap([32]u8, void)).init(.init(allocator));
 
 pub fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) !void {
     const got_ciphertext_high_level: *const message_mod.Message = @ptrCast(got_ciphertext);
@@ -17,10 +19,11 @@ pub fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) !voi
 
     var got_plaintext: message_mod.MessagePlaintext = undefined;
 
-    try got_ciphertext_high_level.decrypt(&crypto.keypair.?.kyber_keypair, &got_plaintext);
+    try got_ciphertext_high_level.decrypt(&state_data.keypair.kyber_sk, &got_plaintext);
 
-    if (!std.mem.eql(u8, &state_data.target.dilithium_pk, &got_plaintext.author)) {
-        std.log.info("Ignoring message from {s}", .{std.fmt.bytesToHex(&got_plaintext.author, .lower)});
+    if (!std.mem.eql(u8, &state_data.target.?.dilithium_pk, &got_plaintext.author)) {
+        if (!isWASM) std.log.info("Ignoring message from {s}", .{std.fmt.bytesToHex(&got_plaintext.author, .lower)});
+
         return;
     }
 
@@ -28,18 +31,18 @@ pub fn handle_new_msg(got_ciphertext: *const [constants.FULL_BLOCK_SIZE]u8) !voi
 
     switch (high_level_message) {
         .Text => |txt_data| {
-            std.log.info("Got message from {s}", .{&std.fmt.bytesToHex(&got_plaintext.author, .lower)});
+            if (!isWASM) std.log.info("Got message from {s}", .{&std.fmt.bytesToHex(&got_plaintext.author, .lower)});
 
             const is_from_me = std.mem.eql(u8, &got_plaintext.author, &state_data.keypair.dilithium_pk);
 
             const known_id = blk: {
-                receivedMsgIdsMutex.lock();
-                defer receivedMsgIdsMutex.unlock();
+                const receiveMsgIdsMutexed = receivedMsgIds.lock();
+                defer receivedMsgIds.unlock();
 
-                const value = receivedMsgIds.contains(txt_data.id);
+                const value = receiveMsgIdsMutexed.contains(txt_data.id);
 
                 if (!value) {
-                    try receivedMsgIds.put(txt_data.id, {});
+                    try receiveMsgIdsMutexed.put(txt_data.id, {});
                 }
 
                 break :blk value;
