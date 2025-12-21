@@ -98,7 +98,7 @@ pub export fn handleMessageToSend(txt_ptr: [*]const u8, txt_len: usize) u8 {
 ///TO CALL REGULARLY
 ///
 /// Returns 0 on success
-pub export fn send_fake_message_err() u8 {
+pub export fn send_fake_message() u8 {
     var plaintext = message_mod.MessagePlaintext.init_empty();
     plaintext.full_sign_encrypt_send() catch |e| {
         extern_fns.print_error("Error sending empty message : {}", .{e});

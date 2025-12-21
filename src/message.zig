@@ -151,6 +151,7 @@ pub const MessagePlaintext = extern struct {
 
     pub fn full_sign_encrypt_send_text(text: []const u8, id: [32]u8) !void {
         var txt_msg = try Self.init_text(text, id);
+
         try txt_msg.full_sign_encrypt_send();
     }
 };
