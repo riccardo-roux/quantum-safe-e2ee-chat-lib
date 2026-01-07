@@ -1,11 +1,5 @@
 const std = @import("std");
 
-// const MutexType = if (@import("builtin").cpu.arch.isWasm()) struct {
-//     const Self = @This();
-//     pub fn lock(_: *Self) void {}
-//     pub fn unlock(_: *Self) void {}
-// } else std.Thread.Mutex;
-
 pub fn Mutex(comptime T: type) type {
     return struct {
         _data: T,

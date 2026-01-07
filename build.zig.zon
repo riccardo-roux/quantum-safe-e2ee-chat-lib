@@ -5,11 +5,11 @@
     .minimum_zig_version = "0.15.2",
     .dependencies = .{
         .zig_dilithium = .{
-            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-dilithium#c32112a05daa73666864a51e7258b025c571c1de",
+            .url = "git+http://localhost:8080/admin/zig-dilithium#c32112a05daa73666864a51e7258b025c571c1de",
             .hash = "zig_dilithium-0.0.0-G4pMm8MTAADfoluOL5u1xvND8Io4-zxe5cGvTey4VSfY",
         },
         .zig_kyber = .{
-            .url = "git+https://gitlab.com/hydrogenreceptionist/zig-kyber#28400cf18b03144f4a79daad2e43fbda7dc2d231",
+            .url = "git+http://localhost:8080/admin/zig-kyber#28400cf18b03144f4a79daad2e43fbda7dc2d231",
             .hash = "zig_kyber-0.0.0-FuT_vU0VAAC3ptGAHy7BdR7tlvda_2Gysrvj-1lUtfTZ",
         },
     },
