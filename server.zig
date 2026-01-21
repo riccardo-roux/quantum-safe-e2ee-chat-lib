@@ -1,20 +1,55 @@
 const std = @import("std");
-const utils = @import("src/utils.zig");
+const utils = @import("websocket/utils.zig");
 const constants = @import("src/constants.zig");
+const websocket_mod = @import("websocket/websocket.zig");
 
 var GPA = std.heap.GeneralPurposeAllocator(.{}){};
 const allocator = GPA.allocator();
 
 var LOCAL_ADDR = std.net.Address.parseIp6("::", constants.SERVER_PORT) catch @compileError("no");
+var LOCAL_WS_ADDR = std.net.Address.parseIp6("::", constants.WS_SERVER_PORT) catch @compileError("no");
+
+const WebSocket = struct {
+    _stream: std.net.Stream,
+
+    const Self = @This();
+
+    pub fn send_message(self: Self, data: []const u8) !void {
+        try websocket_mod.send_binary_websocket_message(self._stream, data);
+    }
+
+    pub fn read_message(self: Self, out: []u8) !void {
+        try websocket_mod.receive_binary_websocket_message(self._stream, out);
+    }
+};
+
+pub const AnyStream = union(enum) {
+    raw: std.net.Stream,
+    ws: WebSocket,
+
+    pub fn send(self: @This(), data: []const u8) !void {
+        switch (self) {
+            .raw => |raw_stream| try raw_stream.writeAll(data),
+            .ws => |ws_stream| try ws_stream.send_message(data),
+        }
+    }
+
+    pub fn read(self: @This(), out: []u8) !void {
+        switch (self) {
+            .raw => |raw_stream| try utils.readNoEof(raw_stream, out),
+            .ws => |ws_stream| try ws_stream.read_message(out),
+        }
+    }
+};
 
 pub const Client = struct {
     next_id: u32 = 0,
     mutex: std.Thread.Mutex = .{},
-    connections: std.AutoHashMap(u32, std.net.Stream),
+    connections: std.AutoHashMap(u32, AnyStream),
 
     const Self = @This();
 
-    pub fn append(self: *Self, connection: std.net.Stream) !u32 {
+    pub fn append(self: *Self, connection: AnyStream) !u32 {
         const id = self.next_id;
         self.next_id += 1;
         try self.connections.put(id, connection);
@@ -26,19 +61,19 @@ pub const Client = struct {
         _ = self.connections.remove(id);
     }
 
-    pub fn broadcast(self: *Self, data: []const u8) !void {
+    pub fn broadcast(self: *Self, data: []const u8) void {
         self.mutex.lock();
         defer self.mutex.unlock();
 
         var iterator = self.connections.valueIterator();
 
         while (iterator.next()) |stream| {
-            stream.writeAll(data) catch {}; //TODO throw an error ?
+            stream.send(data) catch {}; //TODO throw an error ?
         }
     }
 };
 
-const HashMapType = std.AutoHashMap([constants.DILITHIUM_PUBKEY_LEN]u8, Client);
+const HashMapType = std.AutoHashMap([constants.HASHED_PUBKEY]u8, Client);
 
 var clients = HashMapType.init(allocator);
 
@@ -53,16 +88,54 @@ pub fn main() !void {
         LOCAL_ADDR.setPort(port);
     }
 
-    var server = try LOCAL_ADDR.listen(.{ .reuse_address = true });
+    _ = try std.Thread.spawn(.{}, handle_ws_server, .{});
+
+    var server = LOCAL_ADDR.listen(.{ .reuse_address = true }) catch |e| {
+        std.log.err("{}", .{e});
+        std.process.exit(1);
+    };
+
+    std.log.info("Server listening on 0.0.0.0:{d}", .{LOCAL_ADDR.getPort()});
 
     while (true) {
         const client = try server.accept();
 
-        _ = try std.Thread.spawn(.{}, handle_client, .{client.stream});
+        _ = try std.Thread.spawn(.{}, handle_client, .{AnyStream{ .raw = client.stream }});
     }
 }
 
-fn append_client(pubkey: [constants.DILITHIUM_PUBKEY_LEN]u8, socket: std.net.Stream) !u32 {
+fn handle_ws_server() noreturn {
+    var ws_server = LOCAL_WS_ADDR.listen(.{ .reuse_address = true }) catch |e| {
+        std.log.err("{}", .{e});
+        std.process.exit(2);
+    };
+
+    std.log.info("WS server listening on 0.0.0.0:{d}", .{LOCAL_WS_ADDR.getPort()});
+
+    while (true) {
+        const client = ws_server.accept() catch |err| {
+            std.log.err("Error accepting client : {}", .{err});
+            continue;
+        };
+
+        const stream = websocket_mod.handle_ws_http_req(client, allocator) catch |err| {
+            std.log.err("Error handling WS HTTP request : {}", .{err});
+            continue;
+        };
+
+        _ = std.Thread.spawn(.{}, handle_client, .{AnyStream{ .ws = WebSocket{ ._stream = stream } }}) catch |e| {
+            std.log.err("Error while spawning thread : {}", .{e});
+        };
+    }
+}
+
+fn handle_ws_conn(conn: std.net.Stream) void {
+    const ws_conn = try websocket_mod.handle_ws_http_req(conn, std.heap.page_allocator);
+
+    handle_client(.{ .ws = ws_conn });
+}
+
+fn append_client(pubkey: [constants.HASHED_PUBKEY]u8, socket: AnyStream) !u32 {
     const entry = try clients.getOrPut(pubkey);
     if (!entry.found_existing) {
         entry.value_ptr.* = Client{ .connections = .init(allocator) };
@@ -70,7 +143,7 @@ fn append_client(pubkey: [constants.DILITHIUM_PUBKEY_LEN]u8, socket: std.net.Str
     return try entry.value_ptr.append(socket);
 }
 
-fn remove_client(pubkey: [constants.DILITHIUM_PUBKEY_LEN]u8, id: u32) void {
+fn remove_client(pubkey: [constants.HASHED_PUBKEY]u8, id: u32) void {
     const ptr = clients.getPtr(pubkey) orelse return;
 
     ptr.remove(id);
@@ -81,10 +154,10 @@ fn remove_client(pubkey: [constants.DILITHIUM_PUBKEY_LEN]u8, id: u32) void {
     }
 }
 
-fn handle_client(socket: std.net.Stream) void {
-    var pubkey: [constants.DILITHIUM_PUBKEY_LEN]u8 = undefined;
+fn handle_client(socket: AnyStream) void {
+    var pubkey: [constants.HASHED_PUBKEY]u8 = undefined;
 
-    utils.readStreamNoEof(socket, &pubkey) catch |err| {
+    socket.read(&pubkey) catch |err| {
         std.log.err("Error while reading from client : {}", .{err});
         return;
     };
@@ -96,22 +169,22 @@ fn handle_client(socket: std.net.Stream) void {
 
     defer remove_client(pubkey, id);
 
-    var target_id: [constants.DILITHIUM_PUBKEY_LEN]u8 = undefined;
+    var target_id_and_full_block: [constants.HASHED_PUBKEY + constants.FULL_BLOCK_SIZE]u8 = undefined;
 
-    var full_block: [constants.FULL_BLOCK_SIZE]u8 = undefined;
+    const target_id = target_id_and_full_block[0..constants.HASHED_PUBKEY];
+
+    const full_block = target_id_and_full_block[constants.HASHED_PUBKEY..];
 
     while (true) {
-        utils.readStreamNoEof(socket, &target_id) catch break;
+        socket.read(&target_id_and_full_block) catch break;
 
-        utils.readStreamNoEof(socket, @ptrCast(&full_block)) catch break;
-
-        const client_ptr = clients.getPtr(target_id) orelse {
-            std.log.info("{s} tried to send a message to offline {s}, continuing...", .{ std.fmt.bytesToHex(&pubkey, .lower), std.fmt.bytesToHex(&target_id, .lower) });
+        const client_ptr = clients.getPtr(target_id.*) orelse {
+            std.log.info("{s} tried to send a message to offline {s}, continuing...", .{ std.fmt.bytesToHex(&pubkey, .lower), std.fmt.bytesToHex(target_id, .lower) });
             continue;
         };
 
-        client_ptr.broadcast(@ptrCast(&full_block)) catch break;
+        client_ptr.broadcast(@ptrCast(full_block));
 
-        std.log.info("New message from {s} to {s}\n", .{ std.fmt.bytesToHex(&pubkey, .lower), std.fmt.bytesToHex(&target_id, .lower) });
+        std.log.info("New message from {s} to {s}\n", .{ std.fmt.bytesToHex(&pubkey, .lower), std.fmt.bytesToHex(target_id, .lower) });
     }
 }
