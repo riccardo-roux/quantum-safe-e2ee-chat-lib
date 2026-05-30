@@ -4,13 +4,13 @@
     .fingerprint = 0x80c0162c132a530e, // Changing this has security and trust implications.
     .minimum_zig_version = "0.15.2",
     .dependencies = .{
-        .zig_dilithium = .{
-            .url = "git+http://localhost:8080/admin/zig-dilithium#c32112a05daa73666864a51e7258b025c571c1de",
-            .hash = "zig_dilithium-0.0.0-G4pMm8MTAADfoluOL5u1xvND8Io4-zxe5cGvTey4VSfY",
-        },
         .zig_kyber = .{
-            .url = "git+http://localhost:8080/admin/zig-kyber#28400cf18b03144f4a79daad2e43fbda7dc2d231",
-            .hash = "zig_kyber-0.0.0-FuT_vU0VAAC3ptGAHy7BdR7tlvda_2Gysrvj-1lUtfTZ",
+            .url = "git+https://github.com/riccardo-roux/zig-kyber#ad5b09aaf67617893dbfe5ba6a80ba7a4b50d8e8",
+            .hash = "zig_kyber-0.0.0-FuT_vXOWAAAXuPJ8d-MtwTAewUoZTTr4LQG3V176WEiQ",
+        },
+        .zig_dilithium = .{
+            .url = "git+https://github.com/riccardo-roux/zig-dilithium#ee2ee3c54912bf1ede56bcf94de14f78826d6520",
+            .hash = "zig_dilithium-0.0.0-G4pMmxsVAAAMbnNZqvM8uKGwSCKtBQd02iar_4YwWxf8",
         },
     },
     .paths = .{
